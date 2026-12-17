@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Interactive Microbiome &amp; Metagenomics Statistics Handbook</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --primary: #2563eb;
+      --primary-soft: #eff6ff;
+      --success: #16a34a;
+      --success-soft: #f0fdf4;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      font-size: 15px;
+    }
+
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 32px 20px 64px;
+    }
+
+    header.hero {
+      background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
+      color: #ffffff;
+      padding: 36px 34px;
+      border-radius: var(--radius);
+      margin-bottom: 28px;
+    }
+    header.hero .badge {
+      display: inline-block;
+      background: rgba(255,255,255,0.18);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+    header.hero h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+      line-height: 1.25;
+    }
+    header.hero p {
+      margin: 0;
+      opacity: 0.93;
+      font-size: 15px;
+      max-width: 680px;
+    }
+    header.hero .hero-links {
+      margin-top: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    header.hero a.btn {
+      display: inline-block;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 13.5px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    header.hero a.btn-white {
+      background: #ffffff;
+      color: #1e3a8a;
+    }
+    header.hero a.btn-outline {
+      background: rgba(255,255,255,0.14);
+      color: #ffffff;
+      border: 1px solid rgba(255,255,255,0.35);
+    }
+
+    h2.section-title {
+      font-size: 18px;
+      margin: 0 0 14px;
+      color: var(--text);
+    }
+
+    .chapters {
+      display: grid;
+      gap: 14px;
+    }
+
+    .chapter-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      text-decoration: none;
+      color: inherit;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    a.chapter-card:hover {
+      border-color: var(--primary);
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.08);
+    }
+    .chapter-card.planned {
+      opacity: 0.72;
+    }
+
+    .chapter-meta {
+      flex: 1 1 520px;
+    }
+    .chapter-num {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--primary);
+      margin-bottom: 3px;
+    }
+    .chapter-card.planned .chapter-num { color: var(--muted); }
+    .chapter-meta h3 {
+      margin: 0 0 4px;
+      font-size: 17px;
+      color: var(--text);
+    }
+    .chapter-meta p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    .pill {
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .pill.live {
+      background: var(--success-soft);
+      color: var(--success);
+      border: 1px solid #bbf7d0;
+    }
+    .pill.soon {
+      background: var(--surface-alt);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    footer {
+      margin-top: 36px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    footer a { color: var(--primary); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="hero">
+      <div class="badge">Open-Source Interactive Field Guide</div>
+      <h1>Microbiome &amp; Metagenomics Statistics Handbook</h1>
+      <p>
+        Plain-English intuition, interactive browser simulations, and ready-to-run R code for compositional data analysis, longitudinal mixed models, and microbial network inference.
+      </p>
+      <div class="hero-links">
+        <a class="btn btn-white" href="01-compositionality-lmm-networks.html">Start Chapter 1 &rarr;</a>
+        <a class="btn btn-outline" href="https://github.com/rahulnccs/microbiome-stats-handbook" target="_blank" rel="noopener">View on GitHub</a>
+      </div>
+    </header>
+
+    <h2 class="section-title">Chapters</h2>
+    <div class="chapters">
+      <a class="chapter-card" href="01-compositionality-lmm-networks.html">
+        <div class="chapter-meta">
+          <div class="chapter-num">Chapter 01</div>
+          <h3>Compositional Data (CLR), Longitudinal LMM/GLMM &amp; Microbial Networks</h3>
+          <p>Interactive single-taxon bloom simulator (TSS vs. CLR), LMM vs. GLMM &amp; MaAsLin 3 comparison, 3-stage Sparse Inverse Covariance (SPIEC-EASI) visualizer, residuals intuition, and R cheatsheet.</p>
+        </div>
+        <span class="pill live">Live &rarr;</span>
+      </a>
+
+      <div class="chapter-card planned">
+        <div class="chapter-meta">
+          <div class="chapter-num">Chapter 02</div>
+          <h3>Multi-Cohort Harmonization &amp; Batch Correction</h3>
+          <p>Diagnosing study/batch effects, MMUPHin adjustment, study-level random effects, and cross-cohort meta-analysis.</p>
+        </div>
+        <span class="pill soon">Coming Soon</span>
+      </div>
+
+      <div class="chapter-card planned">
+        <div class="chapter-meta">
+          <div class="chapter-num">Chapter 03</div>
+          <h3>Ordination &amp; Community Ecology (Aitchison &amp; PERMANOVA)</h3>
+          <p>Why Euclidean distance on CLR (Aitchison) beats Bray–Curtis for compositional shifts, plus proper repeated-measures permutation blocks in <code>adonis2</code>.</p>
+        </div>
+        <span class="pill soon">Coming Soon</span>
+      </div>
+
+      <div class="chapter-card planned">
+        <div class="chapter-meta">
+          <div class="chapter-num">Chapter 04</div>
+          <h3>Shotgun Metagenomics &amp; MAG Abundance Normalization</h3>
+          <p>Average genome size &amp; RPKG (MicrobeCensus), CoverM breadth/depth filtering, and comparing TPM/RPKM vs. CLR.</p>
+        </div>
+        <span class="pill soon">Coming Soon</span>
+      </div>
+    </div>
+
+    <footer>
+      Maintained by <strong>Rahul Bodkhe, Ph.D.</strong> &middot;
+      <a href="https://github.com/rahulnccs/microbiome-stats-handbook" target="_blank" rel="noopener">GitHub Repository</a> &middot;
+      MIT License
+    </footer>
+  </div>
+</body>
+</html>

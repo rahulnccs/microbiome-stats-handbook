@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Microbiome Statistics Guide: CLR, LMM/GLMM &amp; Sparse Inverse Covariance</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --primary: #2563eb;
+      --primary-soft: #eff6ff;
+      --success: #16a34a;
+      --success-soft: #f0fdf4;
+      --warning: #d97706;
+      --warning-soft: #fffbeb;
+      --error: #dc2626;
+      --error-soft: #fef2f2;
+      --code-bg: #0f172a;
+      --code-text: #e2e8f0;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      font-size: 15px;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      max-width: 1180px;
+      margin: 0 auto;
+      gap: 28px;
+      padding: 24px 20px 60px;
+    }
+
+    @media (max-width: 860px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { position: static !important; }
+    }
+
+    /* Sidebar TOC */
+    .sidebar {
+      position: sticky;
+      top: 20px;
+      align-self: start;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+    .sidebar h3 {
+      margin: 0 0 10px;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .sidebar nav a {
+      display: block;
+      padding: 6px 8px;
+      border-radius: 6px;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 13.5px;
+      margin-bottom: 2px;
+    }
+    .sidebar nav a:hover {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    /* Main content */
+    main { min-width: 0; }
+
+    header.hero {
+      background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
+      color: #ffffff;
+      padding: 28px 30px;
+      border-radius: var(--radius);
+      margin-bottom: 24px;
+    }
+    header.hero .badge {
+      display: inline-block;
+      background: rgba(255,255,255,0.18);
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    header.hero h1 {
+      margin: 0 0 6px;
+      font-size: 25px;
+      line-height: 1.25;
+    }
+    header.hero p {
+      margin: 0;
+      opacity: 0.92;
+      font-size: 14.5px;
+    }
+
+    section.card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px 26px;
+      margin-bottom: 22px;
+    }
+    section.card h2 {
+      margin: 0 0 12px;
+      font-size: 20px;
+      color: var(--text);
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    section.card h3 {
+      margin: 18px 0 8px;
+      font-size: 16px;
+      color: var(--text);
+    }
+
+    /* Callouts */
+    .callout {
+      padding: 13px 16px;
+      border-radius: 8px;
+      margin: 14px 0;
+      font-size: 14px;
+      border-left: 4px solid;
+    }
+    .callout.info { background: var(--primary-soft); border-color: var(--primary); }
+    .callout.success { background: var(--success-soft); border-color: var(--success); }
+    .callout.warn { background: var(--warning-soft); border-color: var(--warning); }
+    .callout.danger { background: var(--error-soft); border-color: var(--error); }
+
+    /* Formula box */
+    .formula {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 16px;
+      font-family: "SFMono-Regular", Consolas, Menlo, monospace;
+      font-size: 14px;
+      text-align: center;
+      margin: 12px 0;
+      overflow-x: auto;
+    }
+
+    /* Code blocks */
+    pre {
+      background: var(--code-bg);
+      color: var(--code-text);
+      padding: 14px 16px;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 13px;
+      line-height: 1.5;
+      margin: 10px 0 14px;
+    }
+    code {
+      font-family: "SFMono-Regular", Consolas, Menlo, monospace;
+      font-size: 0.92em;
+    }
+    p code, li code, td code {
+      background: var(--surface-alt);
+      padding: 2px 5px;
+      border-radius: 4px;
+      color: #b91c1c;
+    }
+
+    /* Tables */
+    table.styled {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0;
+      font-size: 13.5px;
+    }
+    table.styled th, table.styled td {
+      border: 1px solid var(--border);
+      padding: 9px 11px;
+      text-align: left;
+      vertical-align: top;
+    }
+    table.styled th {
+      background: var(--surface-alt);
+      font-weight: 600;
+    }
+
+    /* Interactive widgets */
+    .widget {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 18px;
+      margin: 16px 0;
+    }
+    .widget-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tab-btn {
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { border-color: var(--primary); }
+    .tab-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      align-items: center;
+    }
+    @media (max-width: 680px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    /* Bar chart for CLR demo */
+    .bar-row {
+      display: grid;
+      grid-template-columns: 118px 1fr 56px;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 7px;
+      font-size: 12.5px;
+    }
+    .bar-track {
+      height: 16px;
+      background: #e2e8f0;
+      border-radius: 4px;
+      overflow: hidden;
+      position: relative;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 4px;
+      transition: width 0.2s ease;
+    }
+    .bar-val {
+      font-family: "SFMono-Regular", Consolas, Menlo, monospace;
+      text-align: right;
+      font-size: 12px;
+    }
+
+    /* Matrix table */
+    table.matrix {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: "SFMono-Regular", Consolas, Menlo, monospace;
+      font-size: 12.5px;
+      text-align: center;
+      background: var(--surface);
+    }
+    table.matrix th, table.matrix td {
+      border: 1px solid var(--border);
+      padding: 7px 6px;
+    }
+    table.matrix th { background: var(--surface-alt); color: var(--muted); }
+    .m-diag { color: var(--muted); background: #f8fafc; }
+    .m-true { color: var(--success); font-weight: 700; background: var(--success-soft); }
+    .m-indirect { color: var(--warning); font-weight: 600; background: var(--warning-soft); }
+    .m-fake { color: var(--error); font-weight: 600; background: var(--error-soft); }
+    .m-noise { color: var(--muted); }
+    .m-zero { color: #94a3b8; }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .legend span { display: inline-flex; align-items: center; gap: 5px; }
+    .swatch { display: inline-block; width: 16px; height: 3px; }
+    .swatch.solid-green { background: var(--success); }
+    .swatch.dash-amber { border-top: 2.5px dashed var(--warning); }
+    .swatch.dash-red { border-top: 2.5px dashed var(--error); }
+
+    .slider-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    input[type="range"] { accent-color: var(--primary); width: 200px; }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-top: 12px;
+    }
+    .summary-tile {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+      font-size: 13.5px;
+    }
+    .summary-tile strong {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--primary);
+    }
+
+    footer {
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <a href="index.html" style="display:inline-block; margin-bottom:12px; font-size:13px; font-weight:600; color:var(--primary); text-decoration:none;">&larr; Back to Handbook</a>
+      <h3>Chapter 01 Contents</h3>
+      <nav>
+        <a href="#sec-clr">1. Compositionality &amp; CLR</a>
+        <a href="#sec-lmm">2. LMM vs. GLMM &amp; MaAsLin 3</a>
+        <a href="#sec-guide">3. Practical Model Guide</a>
+        <a href="#sec-network">4. Sparse Inverse Covariance</a>
+        <a href="#sec-residual">5. Holding B Constant &amp; Residuals</a>
+        <a href="#sec-rcode">6. Ready-to-Run R Cheatsheet</a>
+        <a href="#sec-takeaways">7. Key Takeaways</a>
+      </nav>
+    </aside>
+
+    <!-- Main Notebook -->
+    <main>
+      <header class="hero">
+        <div class="badge">Interactive Microbiome Statistics Guide</div>
+        <h1>Compositional Data, Longitudinal Mixed Models &amp; Microbial Network Inference</h1>
+        <p>A practical visual guide to CLR normalization, LMM vs. GLMM, MaAsLin 3, and Sparse Inverse Covariance (SPIEC-EASI) for 16S and shotgun metagenomics.</p>
+      </header>
+
+      <!-- SECTION 1: CLR -->
+      <section id="sec-clr" class="card">
+        <h2>1. Compositionality &amp; Centered Log-Ratio (CLR) Transformation</h2>
+        <p>
+          Sequencing data (16S rRNA, shotgun metagenomics, or MAG abundance tables) is <strong>compositional</strong>: the total read count in a sample reflects sequencing depth rather than absolute microbial load. Converting counts to relative abundance via Total Sum Scaling (<code>x / sum(x)</code>) forces all taxa in a sample to sum to <strong>1.0 (100%)</strong>.
+        </p>
+        <p>
+          Because of this constant-sum constraint, if <strong>one taxon blooms</strong>, every other taxon's relative abundance is mathematically forced downward—even if their true absolute abundances never changed!
+        </p>
+
+        <div class="formula">
+          CLR(x<sub>i</sub>) = ln( x<sub>i</sub> / g(x) ) &nbsp;&nbsp;where&nbsp;&nbsp; g(x) = (x<sub>1</sub> &middot; x<sub>2</sub> &middot; &hellip; &middot; x<sub>D</sub>)<sup>1/D</sup> &nbsp;(geometric mean of the sample)
+        </div>
+
+        <!-- Interactive Compositionality Demo -->
+        <div class="widget">
+          <div class="widget-header">
+            <div class="slider-wrap">
+              <strong>Interactive Demo — Single-Taxon Bloom:</strong>
+              <input id="bloom-slider" type="range" min="100" max="3000" step="100" value="100" oninput="updateBloom(this.value)" />
+              <span id="bloom-readout" style="font-family:monospace; font-weight:700;">100 cells (1x)</span>
+            </div>
+            <span style="font-size:12px; color:var(--muted);">Taxa B, C, D stay fixed at <strong>100 cells each</strong></span>
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <div style="font-size:12.5px; font-weight:700; color:var(--error); margin-bottom:8px;">
+                TSS Relative Abundance (x / sum(x)) — Distorted!
+              </div>
+              <div id="tss-bars"></div>
+            </div>
+            <div>
+              <div style="font-size:12.5px; font-weight:700; color:var(--success); margin-bottom:8px;">
+                CLR-Transformed Value — Pairwise Ratios Preserved!
+              </div>
+              <div id="clr-bars"></div>
+            </div>
+          </div>
+          <div id="bloom-note" style="margin-top:10px; font-size:12.5px; color:var(--muted);"></div>
+        </div>
+
+        <div class="callout info">
+          <strong>Why CLR works:</strong> Taking logs turns ratios into differences, moving data from the bounded <code>[0, 1]</code> simplex onto the unbounded real line (<code>-&infin;</code> to <code>+&infin;</code>). Notice that even as Taxon A blooms 30&times;, the <strong>difference between B, C, and D in CLR space stays 0.00</strong> (and <code>CLR(A) - CLR(B) = ln(A/B)</code> is exact).
+        </div>
+      </section>
+
+      <!-- SECTION 2: LMM vs GLMM & MaAsLin 3 -->
+      <section id="sec-lmm" class="card">
+        <h2>2. LMM vs. GLMM &amp; MaAsLin 3</h2>
+        <p>
+          In longitudinal microbiome studies (repeated sampling of the same subject, replicate, or site over time), observations are <strong>not independent</strong>. Mixed-effects models account for this using <strong>fixed effects</strong> (e.g., <code>Time</code>, <code>Group</code>) plus <strong>random effects</strong> (e.g., <code>(1 | SubjectID)</code>).
+        </p>
+
+        <table class="styled">
+          <thead>
+            <tr>
+              <th>Model Type</th>
+              <th>R Function / Tool</th>
+              <th>Assumed Outcome (Y)</th>
+              <th>Best Use Case in Microbiome</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>LMM</strong><br/><em>(Gaussian LMM)</em></td>
+              <td><code>lme4::lmer()</code></td>
+              <td>Continuous, unbounded (<code>-&infin;</code> to <code>+&infin;</code>), normal residuals</td>
+              <td><strong>CLR-transformed abundance</strong> (<code>Abundance_CLR ~ Time + (1 | SubjectID)</code>)</td>
+            </tr>
+            <tr>
+              <td><strong>Beta GLMM</strong></td>
+              <td><code>glmmTMB(..., family = beta_family())</code> / <code>corncob</code></td>
+              <td>Proportions strictly in <code>(0, 1)</code> (+ optional zero-inflation)</td>
+              <td>Modeling relative abundances directly without Gaussian assumptions</td>
+            </tr>
+            <tr>
+              <td><strong>Negative Binomial GLMM</strong></td>
+              <td><code>glmmTMB(..., family = nbinom2())</code></td>
+              <td>Overdispersed raw read counts + <code>offset(log(Total_Reads))</code></td>
+              <td>Raw count tables with varying sequencing depth</td>
+            </tr>
+            <tr>
+              <td><strong>MaAsLin 3</strong></td>
+              <td><code>maaslin3::maaslin3()</code></td>
+              <td><strong>Two linked models:</strong> Abundance (log-LMM) + Prevalence (logistic GLMM)</td>
+              <td>Multi-taxon longitudinal screens; includes built-in <strong>median compositional correction</strong></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="callout success">
+          <strong>Quick Terminology Check:</strong> "Gaussian LMM" and "Linear Mixed Model (LMM)" are the <strong>exact same thing</strong>—people add "Gaussian" only to distinguish it from a <strong>GLMM</strong> (Generalized Linear Mixed Model), which allows non-normal distributions such as Beta or Negative Binomial.
+        </div>
+      </section>
+
+      <!-- SECTION 3: Practical Model Guide -->
+      <section id="sec-guide" class="card">
+        <h2>3. Practical Decision Guide: Plotting vs. Statistical Testing</h2>
+        <p>
+          A common pitfall in longitudinal microbiome analysis is fitting a standard Gaussian <code>lmer()</code> directly to raw TSS relative abundance (<code>x / sum(x)</code>). That introduces two issues: proportions are bounded on <code>[0, 1]</code> (often skewed near zero), and constant-sum compositionality can create apparent declines in stable taxa.
+        </p>
+        <ul>
+          <li><strong>For visualization:</strong> Plotting raw relative abundance (TSS) trajectories alongside error bars is intuitive and easy for readers to interpret.</li>
+          <li><strong>For statistical inference:</strong> Run your mixed model on <strong>CLR-transformed abundances</strong> (<code>lmer()</code>), a <strong>Beta / Negative Binomial GLMM</strong> (<code>glmmTMB</code> / <code>corncob</code>), or <strong>MaAsLin 3</strong> (which models abundance and prevalence separately with median-based compositional correction).</li>
+          <li><strong>For comparing trajectories between two groups:</strong> Rather than only fitting two separate models and comparing p-values, include an <strong>interaction term</strong>—<code>Abundance_CLR ~ Time * Group + (1 | SubjectID)</code>—to directly test whether the slopes differ between groups.</li>
+        </ul>
+      </section>
+
+      <!-- SECTION 4: Sparse Inverse Covariance (SPIEC-EASI) -->
+      <section id="sec-network" class="card">
+        <h2>4. Microbial Network Inference: Sparse Inverse Covariance (SPIEC-EASI)</h2>
+        <p>
+          Click through the <strong>3 stages</strong> below to see how <strong>SPIEC-EASI</strong> transforms a dense, misleading correlation matrix into a clean network of only true direct microbial interactions.
+        </p>
+
+        <!-- Embedded Interactive SPIEC-EASI Illustration -->
+        <div class="widget">
+          <div class="widget-header">
+            <div class="btn-group" role="tablist">
+              <button id="btn-corr" class="tab-btn active" onclick="setMode('corr')">1. Raw Correlation (TSS)</button>
+              <button id="btn-inv" class="tab-btn" onclick="setMode('inv')">2. Inverse Covariance (CLR)</button>
+              <button id="btn-sparse" class="tab-btn" onclick="setMode('sparse')">3. Sparse Inverse Cov (SPIEC-EASI)</button>
+            </div>
+            <span style="font-size:12px; color:var(--muted);">True biology: <strong style="color:var(--text);">A &rarr; B &rarr; C</strong> (D independent)</span>
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <div id="graph-title" style="font-size:12.5px; font-weight:700; color:var(--muted); margin-bottom:6px;"></div>
+              <svg id="net-svg" viewBox="0 0 320 215" style="width:100%; height:auto; max-height:225px; background:var(--surface); border:1px solid var(--border); border-radius:8px;">
+                <g id="edges-layer"></g>
+                <g transform="translate(55, 80)">
+                  <circle r="24" fill="#ffffff" stroke="#2563eb" stroke-width="2.5" />
+                  <text y="-2" text-anchor="middle" fill="#0f172a" font-size="13" font-weight="700">A</text>
+                  <text y="12" text-anchor="middle" fill="#475569" font-size="11">Taxon A</text>
+                </g>
+                <g transform="translate(160, 42)">
+                  <circle r="24" fill="#ffffff" stroke="#0891b2" stroke-width="2.5" />
+                  <text y="-2" text-anchor="middle" fill="#0f172a" font-size="13" font-weight="700">B</text>
+                  <text y="12" text-anchor="middle" fill="#475569" font-size="11">Taxon B</text>
+                </g>
+                <g transform="translate(265, 80)">
+                  <circle r="24" fill="#ffffff" stroke="#7c3aed" stroke-width="2.5" />
+                  <text y="-2" text-anchor="middle" fill="#0f172a" font-size="13" font-weight="700">C</text>
+                  <text y="12" text-anchor="middle" fill="#475569" font-size="11">Taxon C</text>
+                </g>
+                <g transform="translate(160, 175)">
+                  <circle r="24" fill="#ffffff" stroke="#64748b" stroke-width="2" />
+                  <text y="-2" text-anchor="middle" fill="#0f172a" font-size="13" font-weight="700">D</text>
+                  <text y="12" text-anchor="middle" fill="#475569" font-size="11">Indep.</text>
+                </g>
+              </svg>
+            </div>
+
+            <div>
+              <div id="matrix-title" style="font-size:12.5px; font-weight:700; color:var(--muted); margin-bottom:6px;"></div>
+              <table class="matrix">
+                <thead>
+                  <tr><th></th><th>A</th><th>B</th><th>C</th><th>D</th></tr>
+                </thead>
+                <tbody id="matrix-body"></tbody>
+              </table>
+              <div class="legend">
+                <span><i class="swatch solid-green"></i> True direct</span>
+                <span><i class="swatch dash-amber"></i> Indirect</span>
+                <span><i class="swatch dash-red"></i> Fake / noise</span>
+              </div>
+            </div>
+          </div>
+
+          <div id="explainer" style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border); font-size:13.5px;"></div>
+        </div>
+
+        <h3>The 3 Words in Plain English</h3>
+        <ol>
+          <li><strong>Covariance (&Sigma;):</strong> Regular pairwise correlation. Mixes direct links with indirect chains (<code>A &rarr; B &rarr; C</code> makes A &amp; C correlate).</li>
+          <li><strong>Inverse Covariance (&Theta; = &Sigma;<sup>-1</sup>, Precision Matrix):</strong> Measures <strong>conditional independence (partial correlation)</strong>—keeps an edge only if two taxa are still correlated after accounting for every other taxon.</li>
+          <li><strong>Sparse:</strong> Mostly <strong>exact zeros</strong>. Because microbiome datasets have more taxa (<em>p</em>) than samples (<em>n</em>), an L1 (LASSO) penalty shrinks tiny random noise entries (e.g., <code>+0.04</code>) to exact <code>0</code>.</li>
+        </ol>
+      </section>
+
+      <!-- SECTION 5: Holding B Constant & Residuals -->
+      <section id="sec-residual" class="card">
+        <h2>5. What "Holding B Constant" &amp; "Residual" Mean</h2>
+        <p>
+          <strong>"Holding B constant" does NOT mean setting B = 0.</strong> It means comparing samples that have the <em>same</em> abundance of B—mathematically, subtracting B's predicted effect from A and from C, and checking whether the <strong>residuals</strong> still correlate.
+        </p>
+
+        <div class="formula">
+          Residual = Observed value &minus; Predicted value
+        </div>
+
+        <div class="grid-2" style="margin-top:14px;">
+          <div class="callout warn" style="margin:0;">
+            <strong>Everyday Analogy:</strong><br/>
+            <strong>A</strong> = Ice cream sales, <strong>B</strong> = Temperature, <strong>C</strong> = Sunburns.<br/>
+            Across the whole year, A &amp; C correlate strongly. Hold B constant (look only at 75&deg;F days): ice cream sales no longer predict sunburns &rarr; correlation drops to <strong>0</strong>.
+          </div>
+          <div class="callout info" style="margin:0;">
+            <strong>Microbe Example (1 Sample):</strong><br/>
+            Based on microbe <strong>B</strong> alone, regression predicts <strong>C = 5.0</strong>.<br/>
+            Observed <strong>C = 5.8</strong> &rarr; <strong>Residual = +0.8</strong>.<br/>
+            If samples where A is unexpectedly high also have C unexpectedly high &rarr; <strong>direct edge</strong>. If not &rarr; <strong>indirect only</strong>.
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 6: R Code Cheatsheet -->
+      <section id="sec-rcode" class="card">
+        <h2>6. Ready-to-Run R Code Cheatsheet</h2>
+
+        <h3>A. CLR Transformation + Longitudinal LMM (with Interaction Term)</h3>
+<pre><code>library(phyloseq)
+library(lme4)
+library(lmerTest)
+
+# 1. Pseudocount + Centered Log-Ratio (CLR) per sample
+ps_fam &lt;- tax_glom(pseq, "Family")
+ps_clr &lt;- transform_sample_counts(ps_fam, function(x) {
+  x_pseudo &lt;- x + 1                        # avoid log(0)
+  log(x_pseudo) - mean(log(x_pseudo))      # log(x_i / geometric_mean(x))
+})
+
+df &lt;- psmelt(ps_clr)
+df_sub &lt;- subset(df, Family == "Taxon_A")
+
+# 2. LMM on CLR abundance (with Time * Group interaction)
+lmm_clr &lt;- lmer(Abundance ~ Time * Group + (1 | SubjectID), data = df_sub)
+summary(lmm_clr)</code></pre>
+
+        <h3>B. Alternative: Beta GLMM on Raw Proportions (<code>glmmTMB</code>)</h3>
+<pre><code>library(glmmTMB)
+
+glmm_beta &lt;- glmmTMB(
+  Abundance ~ Time * Group + (1 | SubjectID),
+  family = beta_family(link = "logit"),
+  ziformula = ~1,
+  data = df_sub_tss
+)
+summary(glmm_beta)</code></pre>
+
+        <h3>C. Multi-Taxon Longitudinal Screen: MaAsLin 3</h3>
+<pre><code>library(maaslin3)
+
+fit &lt;- maaslin3(
+  input_data     = feature_table,
+  input_metadata = metadata_df,
+  output         = "maaslin3_out",
+  formula        = "~ Time * Group + (1 | SubjectID)",
+  normalization  = "TSS",
+  transform      = "LOG",
+  median_comparison_abundance = TRUE   # built-in compositional correction
+)</code></pre>
+
+        <h3>D. Microbial Network Inference: SPIEC-EASI (CLR + Sparse Inverse Covariance)</h3>
+<pre><code>library(SpiecEasi)
+
+# Pass raw count matrix (SPIEC-EASI applies CLR internally)
+se_mb &lt;- spiec.easi(
+  ps_fam,
+  method = "mb",                 # Meinshausen-Buhlmann (or "glasso")
+  lambda.min.ratio = 1e-2,
+  nlambda = 20,
+  pulsar.params = list(rep.num = 50)
+)
+
+# Extract adjacency matrix of direct associations
+adj_mat &lt;- getRefit(se_mb)</code></pre>
+      </section>
+
+      <!-- SECTION 7: Key Takeaways -->
+      <section id="sec-takeaways" class="card">
+        <h2>7. Key Takeaways</h2>
+        <div class="summary-grid">
+          <div class="summary-tile">
+            <strong>1. Respect Compositionality</strong>
+            Raw relative abundance (TSS) traps data on a constant-sum simplex. Use <strong>CLR</strong> (or compositional median correction in MaAsLin 3) before running linear models or correlations.
+          </div>
+          <div class="summary-tile">
+            <strong>2. Match the Model to Y</strong>
+            Use <strong>LMM (<code>lmer</code>)</strong> on unbounded CLR values, <strong>GLMM (<code>glmmTMB</code>)</strong> on raw proportions/counts, or <strong>MaAsLin 3</strong> for multi-taxon longitudinal screens with zero-inflation.
+          </div>
+          <div class="summary-tile">
+            <strong>3. Separate Direct vs. Indirect</strong>
+            Pairwise correlations confuse indirect chains and compositional shifts with real interactions. <strong>Sparse inverse covariance (SPIEC-EASI)</strong> isolates direct conditional associations.
+          </div>
+        </div>
+      </section>
+
+      <footer>
+        Self-contained interactive notebook &middot; Works offline in any modern browser.
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    // =========================================================================
+    // Widget 1: Interactive Compositionality vs. CLR Bloom Demo
+    // =========================================================================
+    function updateBloom(val) {
+      const a = Number(val);
+      const counts = [
+        { name: 'Taxon A (Bloom)', val: a,   color: '#dc2626' },
+        { name: 'Taxon B (Fixed)', val: 100, color: '#0891b2' },
+        { name: 'Taxon C (Fixed)', val: 100, color: '#7c3aed' },
+        { name: 'Taxon D (Fixed)', val: 100, color: '#64748b' }
+      ];
+
+      document.getElementById('bloom-readout').textContent = `${a} cells (${(a / 100).toFixed(0)}x)`;
+
+      const total = counts.reduce((s, c) => s + c.val, 0);
+      const logs = counts.map(c => Math.log(c.val));
+      const meanLog = logs.reduce((s, v) => s + v, 0) / logs.length;
+      const clrs = logs.map(v => v - meanLog);
+
+      const tssEl = document.getElementById('tss-bars');
+      const clrEl = document.getElementById('clr-bars');
+      tssEl.innerHTML = '';
+      clrEl.innerHTML = '';
+
+      counts.forEach((c, idx) => {
+        const pct = (c.val / total) * 100;
+        tssEl.innerHTML += `
+          <div class="bar-row">
+            <span>${c.name}</span>
+            <div class="bar-track"><div class="bar-fill" style="width:${pct.toFixed(1)}%; background:${c.color};"></div></div>
+            <span class="bar-val">${pct.toFixed(1)}%</span>
+          </div>`;
+
+        const clr = clrs[idx];
+        const w = Math.max(5, Math.min(100, ((clr + 1.5) / 4.5) * 100));
+        clrEl.innerHTML += `
+          <div class="bar-row">
+            <span>${c.name}</span>
+            <div class="bar-track"><div class="bar-fill" style="width:${w.toFixed(1)}%; background:${c.color};"></div></div>
+            <span class="bar-val">${clr >= 0 ? '+' : ''}${clr.toFixed(2)}</span>
+          </div>`;
+      });
+
+      const otherPct = ((100 / total) * 100).toFixed(1);
+      const ratioAB = (clrs[0] - clrs[1]).toFixed(2);
+      const ratioBC = (clrs[1] - clrs[2]).toFixed(2);
+      document.getElementById('bloom-note').innerHTML =
+        `At <strong>${a} cells</strong> of Taxon A: TSS makes untouched taxa B, C, D look like they crashed from 25.0% to <strong>${otherPct}%</strong>! ` +
+        `In CLR space, <code>CLR(B) - CLR(C) = ${ratioBC}</code> (unchanged!), and <code>CLR(A) - CLR(B) = ${ratioAB} = ln(${(a/100).toFixed(0)})</code>.`;
+    }
+
+    // =========================================================================
+    // Widget 2: Interactive SPIEC-EASI Network & Precision Matrix
+    // =========================================================================
+    const pos = {
+      A: { x: 55,  y: 80  },
+      B: { x: 160, y: 42  },
+      C: { x: 265, y: 80  },
+      D: { x: 160, y: 175 }
+    };
+
+    const modes = {
+      corr: {
+        graphTitle: 'Raw Pearson/Spearman on TSS (Dense & Misleading)',
+        matrixTitle: 'Correlation Matrix (All pairs look connected!)',
+        edges: [
+          { from: 'A', to: 'B', type: 'true',     label: '+0.82', lx: 98,  ly: 52 },
+          { from: 'B', to: 'C', type: 'true',     label: '+0.79', lx: 222, ly: 52 },
+          { from: 'A', to: 'C', type: 'indirect', label: '+0.65', lx: 160, ly: 93 },
+          { from: 'A', to: 'D', type: 'fake',     label: '−0.58', lx: 88,  ly: 142 },
+          { from: 'B', to: 'D', type: 'fake',     label: '−0.44', lx: 178, ly: 118 },
+          { from: 'C', to: 'D', type: 'fake',     label: '−0.41', lx: 232, ly: 142 }
+        ],
+        matrix: [
+          ['1.00', '+0.82', '+0.65', '−0.58'],
+          ['+0.82', '1.00', '+0.79', '−0.44'],
+          ['+0.65', '+0.79', '1.00', '−0.41'],
+          ['−0.58', '−0.44', '−0.41', '1.00']
+        ],
+        cellTypes: [
+          ['m-diag', 'm-true', 'm-indirect', 'm-fake'],
+          ['m-true', 'm-diag', 'm-true', 'm-fake'],
+          ['m-indirect', 'm-true', 'm-diag', 'm-fake'],
+          ['m-fake', 'm-fake', 'm-fake', 'm-diag']
+        ],
+        text: '<strong style="color:var(--error);">Two traps in raw correlation:</strong> (1) <strong>Indirect link:</strong> A&rarr;B&rarr;C makes A &amp; C look correlated (+0.65) even though they never interact. (2) <strong>Compositional trap:</strong> Because abundances sum to 1, blooming A forces independent D downward (&minus;0.58).'
+      },
+      inv: {
+        graphTitle: 'CLR + Inverse Covariance (Direct links isolated, tiny noise left)',
+        matrixTitle: 'Precision Matrix Θ = Σ⁻¹ (Conditional dependence)',
+        edges: [
+          { from: 'A', to: 'B', type: 'true',  label: '+0.74', lx: 98,  ly: 52 },
+          { from: 'B', to: 'C', type: 'true',  label: '+0.71', lx: 222, ly: 52 },
+          { from: 'A', to: 'C', type: 'noise', label: '+0.04', lx: 160, ly: 93 },
+          { from: 'A', to: 'D', type: 'noise', label: '−0.05', lx: 88,  ly: 142 },
+          { from: 'C', to: 'D', type: 'noise', label: '+0.03', lx: 232, ly: 142 }
+        ],
+        matrix: [
+          ['1.00', '+0.74', '+0.04', '−0.05'],
+          ['+0.74', '1.00', '+0.71', '−0.02'],
+          ['+0.04', '+0.71', '1.00', '+0.03'],
+          ['−0.05', '−0.02', '+0.03', '1.00']
+        ],
+        cellTypes: [
+          ['m-diag', 'm-true', 'm-noise', 'm-noise'],
+          ['m-true', 'm-diag', 'm-true', 'm-noise'],
+          ['m-noise', 'm-true', 'm-diag', 'm-noise'],
+          ['m-noise', 'm-noise', 'm-noise', 'm-diag']
+        ],
+        text: '<strong>Inverse Covariance (&Theta; = &Sigma;<sup>-1</sup>)</strong> asks: <em>"Are A and C still correlated after holding B (and all other taxa) constant?"</em> No! A&ndash;C drops from +0.65 to +0.04, and CLR removes the compositional bias on D. Only tiny finite-sample noise remains.'
+      },
+      sparse: {
+        graphTitle: 'Sparse Inverse Covariance / SPIEC-EASI (Clean direct network!)',
+        matrixTitle: 'Sparse Precision Matrix Θ (L1 penalty → exact zeros)',
+        edges: [
+          { from: 'A', to: 'B', type: 'true', label: '+0.68', lx: 98,  ly: 52 },
+          { from: 'B', to: 'C', type: 'true', label: '+0.64', lx: 222, ly: 52 }
+        ],
+        matrix: [
+          ['1.00', '+0.68', '0', '0'],
+          ['+0.68', '1.00', '+0.64', '0'],
+          ['0', '+0.64', '1.00', '0'],
+          ['0', '0', '0', '1.00']
+        ],
+        cellTypes: [
+          ['m-diag', 'm-true', 'm-zero', 'm-zero'],
+          ['m-true', 'm-diag', 'm-true', 'm-zero'],
+          ['m-zero', 'm-true', 'm-diag', 'm-zero'],
+          ['m-zero', 'm-zero', 'm-zero', 'm-diag']
+        ],
+        text: '<strong style="color:var(--success);">"Sparse" = mostly zeros:</strong> SPIEC-EASI adds an <strong>L1 (LASSO) penalty</strong> (via Glasso or Meinshausen&ndash;B&uuml;hlmann) that shrinks tiny noisy entries (+0.04, &minus;0.05) to <strong>exact 0</strong>. Every remaining non-zero entry is a direct conditional link.'
+      }
+    };
+
+    const labels = ['A', 'B', 'C', 'D'];
+
+    function setMode(key) {
+      const m = modes[key];
+      ['corr', 'inv', 'sparse'].forEach(k => {
+        document.getElementById('btn-' + k).classList.toggle('active', k === key);
+      });
+
+      document.getElementById('graph-title').textContent = m.graphTitle;
+      document.getElementById('matrix-title').textContent = m.matrixTitle;
+      document.getElementById('explainer').innerHTML = m.text;
+
+      const layer = document.getElementById('edges-layer');
+      layer.innerHTML = '';
+      m.edges.forEach(e => {
+        const p1 = pos[e.from], p2 = pos[e.to];
+        const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        line.setAttribute('x1', p1.x); line.setAttribute('y1', p1.y);
+        line.setAttribute('x2', p2.x); line.setAttribute('y2', p2.y);
+
+        if (e.type === 'true') {
+          line.setAttribute('stroke', '#16a34a'); line.setAttribute('stroke-width', '3.5');
+        } else if (e.type === 'indirect') {
+          line.setAttribute('stroke', '#d97706'); line.setAttribute('stroke-width', '2.5');
+          line.setAttribute('stroke-dasharray', '6,4');
+        } else if (e.type === 'fake') {
+          line.setAttribute('stroke', '#dc2626'); line.setAttribute('stroke-width', '2.2');
+          line.setAttribute('stroke-dasharray', '5,4');
+        } else {
+          line.setAttribute('stroke', '#94a3b8'); line.setAttribute('stroke-width', '1.3');
+          line.setAttribute('stroke-dasharray', '2,3');
+        }
+        layer.appendChild(line);
+
+        const txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        txt.setAttribute('x', e.lx); txt.setAttribute('y', e.ly);
+        txt.setAttribute('text-anchor', 'middle');
+        txt.setAttribute('font-size', '12');
+        txt.setAttribute('font-weight', e.type === 'true' ? '700' : '500');
+        txt.setAttribute('fill',
+          e.type === 'true' ? '#16a34a' :
+          e.type === 'indirect' ? '#d97706' :
+          e.type === 'fake' ? '#dc2626' : '#64748b'
+        );
+        txt.textContent = e.label;
+        layer.appendChild(txt);
+      });
+
+      const tbody = document.getElementById('matrix-body');
+      tbody.innerHTML = '';
+      m.matrix.forEach((row, i) => {
+        const tr = document.createElement('tr');
+        const th = document.createElement('th');
+        th.textContent = labels[i];
+        tr.appendChild(th);
+        row.forEach((val, j) => {
+          const td = document.createElement('td');
+          td.className = m.cellTypes[i][j];
+          td.textContent = val;
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+    }
+
+    // Initialize both widgets
+    updateBloom(100);
+    setMode('corr');
+  </script>
+</body>
+</html>
